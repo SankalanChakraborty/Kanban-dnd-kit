@@ -476,7 +476,13 @@ export const getAllUsers = async (req: Request, res: Response) => {
       {},
       { password: 0, disAllowedRefreshTokens: 0 },
     );
-    return res.status(200).json({ status: "success", users });
+    return res
+      .status(200)
+      .json({
+        status: "success",
+        message: "All users fetched successfuly",
+        users,
+      });
   } catch (error) {
     return res
       .status(500)

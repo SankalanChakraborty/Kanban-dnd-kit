@@ -1,6 +1,11 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
-import { getCurrentUser } from "../../api/user";
-import type { User, UserState } from "../../interface";
+import { getAllUser, getCurrentUser } from "../../api/user";
+import type {
+  GetAllUserRes,
+  User,
+  UserState,
+  UserThunkError,
+} from "../../interface";
 
 export const fetchCurrentUser = createAsyncThunk<User>(
   "user/fetchCurrentUser",
@@ -10,10 +15,41 @@ export const fetchCurrentUser = createAsyncThunk<User>(
   },
 );
 
+export const fetchAllUsers = createAsyncThunk<
+  GetAllUserRes, // fulfilled payload
+  void, // thunk arg
+  { rejectValue: UserThunkError } // rejected payload
+>("user/getAllUser", async (_, { rejectWithValue }) => {
+  try {
+    const response = await getAllUser();
+
+    if (response.status !== "success") {
+      return rejectWithValue({
+        code: "API_ERROR",
+        message:
+          (response as { message?: string }).message ?? "Failed to fetch users",
+      });
+    }
+
+    return response;
+  } catch (err) {
+    return rejectWithValue({
+      code: "FETCH_ERROR",
+      message:
+        err instanceof Error
+          ? err.message
+          : "Unknown error while fetching users",
+    });
+  }
+});
+
 const initialState: UserState = {
   status: "idle",
   isAuthenticated: false,
-  user: null,
+  currentUser: null,
+  allUsers: [],
+  allUsersStatus: "idle",
+  allUsersError: null,
 };
 
 const userSlice = createSlice({
@@ -22,12 +58,13 @@ const userSlice = createSlice({
   reducers: {
     clearUser: () => initialState,
     setUser: (state, action) => {
-      state.user = action.payload;
+      state.currentUser = action.payload;
       state.status = "succeeded";
       state.isAuthenticated = true;
     },
     setLastActiveWorkspace(state, action) {
-      if (state.user) state.user.lastActiveWorkspaceId = action.payload;
+      if (state.currentUser)
+        state.currentUser.lastActiveWorkspaceId = action.payload;
     },
   },
   extraReducers: (builder) => {
@@ -37,12 +74,27 @@ const userSlice = createSlice({
     builder.addCase(fetchCurrentUser.fulfilled, (state, action) => {
       state.status = "succeeded";
       state.isAuthenticated = true;
-      state.user = action.payload;
+      state.currentUser = action.payload;
     });
     builder.addCase(fetchCurrentUser.rejected, (state) => {
       state.status = "failed";
       state.isAuthenticated = false;
-      state.user = null;
+      state.currentUser = null;
+    });
+    builder.addCase(fetchAllUsers.pending, (state) => {
+      state.allUsersStatus = "pending";
+      state.allUsersError = null;
+    });
+    builder.addCase(fetchAllUsers.fulfilled, (state, action) => {
+      state.status = "succeeded";
+
+      state.allUsers = action.payload.users;
+    });
+    builder.addCase(fetchAllUsers.rejected, (state, action) => {
+      state.status = "failed";
+      state.allUsersError = action.payload ?? {
+        message: action.error.message ?? "Unknown error",
+      };
     });
   },
 });

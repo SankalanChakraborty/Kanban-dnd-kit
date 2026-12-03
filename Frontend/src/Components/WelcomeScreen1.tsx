@@ -11,7 +11,7 @@ const WelcomeScreen1 = () => {
   const status = useSelector((s: RootState) => s.user.status);
   const dispatch = useDispatch<AppDispatch>();
 
-  const user = useSelector((s: RootState) => s.user.user);
+  const user = useSelector((s: RootState) => s.user.currentUser);
   const userName = user?.name.split(" ")[0];
 
   useEffect(() => {

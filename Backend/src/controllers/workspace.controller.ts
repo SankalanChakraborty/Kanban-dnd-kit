@@ -3,6 +3,8 @@ import type { AuthenticatedRequest } from "../middleware/auth.middleware.ts";
 import Workspace from "../models/workspace.model.ts";
 import User from "../models/user.model.ts";
 
+const inviteVerification = (userId: string, email: string) => {};
+
 export const createWorkspace = async (
   req: AuthenticatedRequest,
   res: Response,
@@ -102,4 +104,26 @@ export const getMyWorkspace = async (
     myWorkspace,
     message: "Worskspaces fetched successfully",
   });
+};
+
+export const sendInvite = async (req: AuthenticatedRequest, res: Response) => {
+  const userId = req.user?.id;
+  const { email } = req?.body;
+  if (!email) {
+    return res.status(404).json({
+      status: "error",
+      code: "EMAIL_MISSING",
+      message: "Email is required",
+    });
+  }
+  const user = await User.findOne({ _id: userId, email });
+  if (!user) {
+    return res.status(400).json({
+      status: "error",
+      code: "AUTH_FAILED",
+      message: "Email id or password is incorrect",
+    });
+  }
+
+  // const verificationToken =
 };
