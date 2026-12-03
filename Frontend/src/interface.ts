@@ -62,6 +62,12 @@ export interface CurrentUserResponse {
   user: User;
 }
 
+export interface GetAllUserRes {
+  status: string;
+  users: User[];
+  message?: string;
+}
+
 export interface CreateWorkspaceRes {
   status: "success";
   code: string;
@@ -221,7 +227,15 @@ export interface WorkspaceState {
 }
 
 export interface UserState {
-  status: "idle" | "pending" | "succeeded" | "failed";
+  status: "idle" | "pending" | "succeeded" | "failed"; // auth / current user
   isAuthenticated: boolean;
-  user: User | null;
+  currentUser: User | null;
+  allUsers: User[];
+  allUsersStatus: "idle" | "pending" | "succeeded" | "failed";
+  allUsersError: UserThunkError | null;
+}
+
+export interface UserThunkError {
+  code?: string;
+  message: string;
 }

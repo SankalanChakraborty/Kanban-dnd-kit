@@ -1,13 +1,14 @@
 import Button from "../Components/shared/Button";
 import UserDropdown from "./shared/UserDropdown";
 import { useEffect } from "react";
-import { useAppSelector } from "../redux/store/hooks";
+import { useAppDispatch, useAppSelector } from "../redux/store/hooks";
 import { selectActiveWorkspace } from "../redux/selector";
 
 import WorkspaceMemberList from "./WorkspaceMemberList";
 import type { ActionRowProps } from "../interface";
 import AddWorkspace from "./AddWorkspace";
 import { useModalContext } from "../Context/ModalContext";
+import { fetchAllUsers } from "../redux/slice/userSlice";
 
 const ActionRow = ({
   idx,
@@ -86,8 +87,15 @@ const WorkspaceLandingPage = () => {
   // const dispatch = useAppDispatch();
   const activeWorkspace = useAppSelector(selectActiveWorkspace);
   const { isCreateWorkSpaceModalOpen } = useModalContext();
+  const isAuthenticated = useAppSelector((s) => s.user.isAuthenticated);
+  const dispatch = useAppDispatch();
+
   useEffect(() => {
-    console.log(activeWorkspace);
+    if (isAuthenticated) dispatch(fetchAllUsers());
+  }, [isAuthenticated, dispatch]);
+
+  useEffect(() => {
+    console.log("Active workspace>>>", activeWorkspace);
   }, []);
 
   return (

@@ -9,7 +9,7 @@ const Dropdown = () => {
   const createWorkspaceHandler = () => {
     setIsCreateWorkspaceModalOpen(true);
   };
-  const user = useAppSelector((s: RootState) => s.user.user);
+  const user = useAppSelector((s: RootState) => s.user.currentUser);
   return (
     <div className="flex flex-col p-3 bg-[#0B1220] border border-slate-700/70 w-[300px] rounded-lg absolute top--15 right-8 z-40">
       <div className="flex flex-col p-3 border-b-2 border-slate-700/70 gap-1">
@@ -36,7 +36,7 @@ const Dropdown = () => {
 };
 
 const UserDropdown = () => {
-  const user = useAppSelector((s: RootState) => s.user.user);
+  const user = useAppSelector((s: RootState) => s.user.currentUser);
   const [showDropDown, setShowDropdown] = useState(false);
 
   const showDropdownHandler = () => {

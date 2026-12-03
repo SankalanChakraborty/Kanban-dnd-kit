@@ -32,6 +32,13 @@ export const emailVerificationToken = (userID: string) => {
   });
 };
 
+export const verifyInviteToken = (userID: string) => {
+  return jwt.sign({ id: userID }, secret("INVITE_TOKEN_SECRET"), {
+    algorithm: "HS256",
+    expiresIn: "1d",
+  });
+};
+
 const baseCookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",

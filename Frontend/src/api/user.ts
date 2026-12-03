@@ -2,6 +2,7 @@ import { getApiHeaders } from "../utils/getApiHeaders";
 import type {
   AuthErrorResponse,
   CurrentUserResponse,
+  GetAllUserRes,
   LoginRegisterResponse,
 } from "../interface";
 import { authenticatedFetch } from "./authenticatedFetch";
@@ -119,6 +120,21 @@ export const getCurrentUser = async (): Promise<CurrentUserResponse> => {
     const errorBody = await response.text();
     throw new Error(
       `Fetching current user failed (${response.status})${errorBody ? `: ${errorBody}` : ""}`,
+    );
+  }
+
+  return response.json();
+};
+
+export const getAllUser = async (): Promise<GetAllUserRes> => {
+  const response = await authenticatedFetch(`${API_BASE_URL}/`, {
+    method: "GET",
+  });
+
+  if (!response.ok) {
+    const errorBody = await response.text();
+    throw new Error(
+      `Failed to fetch users (${response.status})${errorBody ? `: ${errorBody}` : ""}`,
     );
   }
 

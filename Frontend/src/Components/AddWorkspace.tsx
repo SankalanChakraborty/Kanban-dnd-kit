@@ -8,11 +8,13 @@ const AddWorkspace = () => {
   const { setIsCreateWorkspaceModalOpen } = useModalContext();
   const activeWorkspace = useAppSelector(selectActiveWorkspace);
 
-  const memberOptions = (activeWorkspace?.members ?? []).map((member) => ({
-    id: member.user.id,
-    name: member.user.name,
-    email: member.user.email,
-  }));
+  const memberOptions = (activeWorkspace?.members ?? [])
+    .filter((member) => member.role !== "owner")
+    .map((member) => ({
+      id: member.user.id,
+      name: member.user.name,
+      email: member.user.email,
+    }));
 
   const [selectedMembers, setSelectedMembers] = useState<typeof memberOptions>(
     [],
@@ -22,14 +24,7 @@ const AddWorkspace = () => {
     { value: "admin", label: "Admin" },
     { value: "member", label: "Member" },
   ];
-  const [selectedCities, setSelectedCities] = useState(null);
-  const cities = [
-    { name: "New York", code: "NY" },
-    { name: "Rome", code: "RM" },
-    { name: "London", code: "LDN" },
-    { name: "Istanbul", code: "IST" },
-    { name: "Paris", code: "PRS" },
-  ];
+
   useEffect(() => {
     console.log(activeWorkspace);
   }, []);

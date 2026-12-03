@@ -78,7 +78,7 @@ const WaitForInviteModdal = () => {
         <input
           id="inviteCode"
           type="text"
-          placeholder="Enter workspace name..."
+          placeholder="e.g. ACME-7K2Q"
           className="w-full text-sm text-slate-200 placeholder-slate-500 bg-slate-800/60 border border-slate-700/70 rounded-xl p-3 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
         />
       </div>
