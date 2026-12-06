@@ -122,6 +122,7 @@ export const sendInvite = async (req: AuthenticatedRequest, res: Response) => {
 
   console.log("Normalized Emails:", normalizedEmails);
 
+  // Validate inputs
   if (normalizedEmails.length === 0 || !workspaceId) {
     return res.status(404).json({
       status: "error",
@@ -138,6 +139,7 @@ export const sendInvite = async (req: AuthenticatedRequest, res: Response) => {
 
   console.log("Workspace found for invite:", workspace);
 
+  // Check if the user is a member of the workspace
   if (!workspace) {
     return res.status(403).json({
       status: "error",
@@ -153,16 +155,37 @@ export const sendInvite = async (req: AuthenticatedRequest, res: Response) => {
     return memberUsers.some((u) => u?.email === email);
   };
 
-  // avoid sending invite to existing member
+  const isPendingInvite = async (email: string, workspaceId: string) => {
+    const existingInvite = await Invitation.findOne({
+      workspace: workspaceId,
+      email,
+      status: "pending",
+    });
+    if (existingInvite) {
+      console.log("Pending invite found for email:", email);
+    }
+    return !!existingInvite;
+  };
+
   for (const normalizedEmail of normalizedEmails) {
     const existingMember = await isExistingMember(normalizedEmail);
     console.log("Existing members check:", existingMember);
 
+    // Check if the user is already a member of the workspace
     if (existingMember) {
       return res.status(400).json({
         status: "error",
         code: "ALREADY_MEMBER",
         message: "This user is already a member of the workspace",
+      });
+    }
+
+    // Check if an invitation has already been sent to this email for the same workspace
+    if (await isPendingInvite(normalizedEmail, workspaceId)) {
+      return res.status(400).json({
+        status: "error",
+        code: "INVITE_ALREADY_SENT",
+        message: "An invitation has already been sent to this email",
       });
     }
 
@@ -178,12 +201,14 @@ export const sendInvite = async (req: AuthenticatedRequest, res: Response) => {
           status: "pending",
         },
         {
-          workspace: workspaceId,
-          inviteCode,
-          invitedBy: userId,
-          role,
-          email: normalizedEmail,
-          expiresAt,
+          $set: {
+            workspace: workspaceId,
+            inviteCode,
+            invitedBy: userId,
+            role,
+            email: normalizedEmail,
+            expiresAt,
+          },
         },
         {
           upsert: true,
@@ -222,11 +247,69 @@ export const sendInvite = async (req: AuthenticatedRequest, res: Response) => {
         message: "Failed to send invitation email. Please try again.",
       });
     }
+  }
+  return res.status(200).json({
+    status: "success",
+    code: "INVITATION_SENT",
+    message: `Invitation sent to ${normalizedEmails.join(", ")}`,
+  });
+};
 
-    return res.status(200).json({
-      status: "success",
-      code: "INVITATION_SENT",
-      message: `Invitation sent to ${normalizedEmail}`,
+export const joinWorkspace = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  const { token } = req.query as { token?: string };
+  if (!token) {
+    return res.status(400).json({
+      status: "error",
+      code: "MISSING_TOKEN",
+      message: "Invite token is required",
     });
   }
+
+  const invite = await Invitation.findOne({
+    inviteCode: token,
+    status: "pending",
+  });
+  if (!invite) {
+    return res.status(404).json({
+      status: "error",
+      code: "INVALID_TOKEN",
+      message: "Invalid or expired invite token",
+    });
+  }
+
+  const workspaceToJoin = await Workspace.findById(invite.workspace);
+  if (!workspaceToJoin) {
+    return res.status(404).json({
+      status: "error",
+      code: "WORKSPACE_NOT_FOUND",
+      message: "Workspace not found",
+    });
+  }
+
+  const userId = req.user?.id;
+  if (!userId) {
+    return res.status(401).json({
+      status: "error",
+      code: "AUTH_FAILED",
+      isAuthenticated: false,
+      message: "Unauthorized",
+    });
+  }
+
+  await Workspace.updateOne(
+    {
+      _id: workspaceToJoin._id,
+    },
+    {
+      $addToSet: { members: { user: userId, role: invite.role } },
+    },
+  );
+  return res.status(200).json({
+    status: "success",
+    code: "JOINED_WORKSPACE",
+    message: `Successfully joined the workspace "${workspaceToJoin.name}"`,
+  });
 };
