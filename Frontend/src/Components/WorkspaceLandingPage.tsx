@@ -9,6 +9,8 @@ import type { ActionRowProps } from "../interface";
 import AddWorkspace from "./AddWorkspace";
 import { useModalContext } from "../Context/ModalContext";
 import { fetchAllUsers } from "../redux/slice/userSlice";
+import SendInvite from "./SendInvite";
+import type { RootState } from "../redux/store/store";
 
 const ActionRow = ({
   idx,
@@ -18,6 +20,7 @@ const ActionRow = ({
   buttonLabel,
   border = "none",
 }: ActionRowProps) => {
+  const { setIsSendInviteModalOpen } = useModalContext();
   return (
     <div
       className={`row flex gap-2 py-4 ${
@@ -50,6 +53,9 @@ const ActionRow = ({
             buttonStyle={"secondary"}
             type="button"
             additionalStyles={"w-fit"}
+            {...(buttonLabel === "Invite people"
+              ? { onClick: () => setIsSendInviteModalOpen(true) }
+              : {})}
           >
             {buttonLabel}
           </Button>
@@ -86,9 +92,16 @@ const rowInfo = [
 const WorkspaceLandingPage = () => {
   // const dispatch = useAppDispatch();
   const activeWorkspace = useAppSelector(selectActiveWorkspace);
-  const { isCreateWorkSpaceModalOpen } = useModalContext();
-  const isAuthenticated = useAppSelector((s) => s.user.isAuthenticated);
+  const { isCreateWorkSpaceModalOpen, isSendInviteModalOpen } =
+    useModalContext();
+  const isAuthenticated = useAppSelector(
+    (s: RootState) => s.user.isAuthenticated,
+  );
   const dispatch = useAppDispatch();
+
+  const workspaceName = activeWorkspace?.name ?? "Workspace";
+  const ownerName = activeWorkspace?.owner?.name ?? "Workspace owner";
+  const workspaceMembers = activeWorkspace?.members ?? [];
 
   useEffect(() => {
     if (isAuthenticated) dispatch(fetchAllUsers());
@@ -96,19 +109,20 @@ const WorkspaceLandingPage = () => {
 
   useEffect(() => {
     console.log("Active workspace>>>", activeWorkspace);
-  }, []);
+  }, [activeWorkspace]);
 
   return (
     <div className="flex flex-col w-full bg-[#0B1220] py-8 px-12">
       {isCreateWorkSpaceModalOpen && <AddWorkspace />}
+      {isSendInviteModalOpen && <SendInvite />}
       <div className="flex justify-between items-center">
         <div className="current-workspace flex justify-between">
           <div className="workspace-badging flex justify-center items-center p-3 rounded-lg bg-[#111a2e] gap-2 border border-slate-700/70">
             <div className="w-7 h-7 circle rounded-full p-1 flex justify-center items-center text-sm text-slate-100 bg-amber-700 shrink-0">
-              {activeWorkspace.name.split("")[0]}
+              {workspaceName.split("")[0]}
             </div>
             <span className="text-md font-bold text-[#E2E8F0] dark:text-white">
-              {activeWorkspace.name}
+              {workspaceName}
             </span>
             <span className="px-2 border text-xs text-[#E2E8F0] border-indigo-600 hover:border-indigo-700 rounded-full">
               Owner
@@ -119,7 +133,7 @@ const WorkspaceLandingPage = () => {
       </div>
       <div className="page-header flex flex-col mt-10 mb-10">
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-          Your workspace is ready, {activeWorkspace.owner.name}
+          Your workspace is ready, {ownerName}
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-3">
           You created Northwind Labs, so you are its Owner. Here is how to get
@@ -154,7 +168,7 @@ const WorkspaceLandingPage = () => {
           <h2 className="text-md font-bold text-slate-900 dark:text-white">
             Members · 1
           </h2>
-          {activeWorkspace.members.map((member) => (
+          {workspaceMembers.map((member) => (
             <WorkspaceMemberList
               memberName={member.user.name}
               email={member.user.email}

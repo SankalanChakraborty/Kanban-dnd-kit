@@ -20,7 +20,7 @@ export interface Task {
 export type WorkspaceRole = "owner" | "admin" | "member" | "viewer";
 
 export interface WorkspaceMember {
-  user: { id: string; name: string; email: string };
+  user: { _id: string; name: string; email: string };
   role: WorkspaceRole;
   email: string;
 }
@@ -36,7 +36,7 @@ export interface Workspace {
 }
 
 export interface User {
-  id: string;
+  _id: string;
   name: string;
   email: string;
   workspace: string[];
@@ -138,6 +138,8 @@ export interface ModalProps {
   setAddTaskColumn: React.Dispatch<React.SetStateAction<ColumnType | null>>;
   isCreateWorkSpaceModalOpen: boolean;
   setIsCreateWorkspaceModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  isSendInviteModalOpen: boolean;
+  setIsSendInviteModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 export interface CardProps {

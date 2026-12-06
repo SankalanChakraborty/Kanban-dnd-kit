@@ -9,6 +9,7 @@ const ModalContextProvider = ({ children }: { children: React.ReactNode }) => {
 
   const [isCreateWorkSpaceModalOpen, setIsCreateWorkspaceModalOpen] =
     useState(false);
+  const [isSendInviteModalOpen, setIsSendInviteModalOpen] = useState(false);
 
   return (
     <ModalContext.Provider
@@ -21,6 +22,8 @@ const ModalContextProvider = ({ children }: { children: React.ReactNode }) => {
         setAddTaskColumn,
         isCreateWorkSpaceModalOpen,
         setIsCreateWorkspaceModalOpen,
+        isSendInviteModalOpen,
+        setIsSendInviteModalOpen,
       }}
     >
       {children}
