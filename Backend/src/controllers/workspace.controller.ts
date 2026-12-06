@@ -1,9 +1,12 @@
-import type { Request, Response } from "express";
+import type { Response } from "express";
 import type { AuthenticatedRequest } from "../middleware/auth.middleware.ts";
 import Workspace from "../models/workspace.model.ts";
 import User from "../models/user.model.ts";
-
-const inviteVerification = (userId: string, email: string) => {};
+import { verifyInviteToken } from "../utils/tokens.ts";
+import sendEmail from "../utils/sendEmail.ts";
+import generateInviteCode from "../utils/generateInviteCode.ts";
+import Invitation from "../models/invitation.model.ts";
+import { normalizeEmail } from "../utils/normalizeEmail.ts";
 
 export const createWorkspace = async (
   req: AuthenticatedRequest,
@@ -50,6 +53,10 @@ export const createWorkspace = async (
       members: [{ user: userId, role: "owner" }],
     });
 
+    const populatedWorkspace = await Workspace.findById(newWorkspace._id)
+      .populate("owner", "name email")
+      .populate("members.user", "name email");
+
     await User.updateOne(
       { _id: userId },
       {
@@ -61,10 +68,7 @@ export const createWorkspace = async (
     return res.status(201).json({
       status: "success",
       code: "WORKSPACE_CREATED",
-      workspace: {
-        id: newWorkspace._id,
-        name: newWorkspace.name,
-      },
+      workspace: populatedWorkspace,
       message: "Workspace created successfully",
     });
   } catch (error) {
@@ -108,22 +112,121 @@ export const getMyWorkspace = async (
 
 export const sendInvite = async (req: AuthenticatedRequest, res: Response) => {
   const userId = req.user?.id;
-  const { email } = req?.body;
-  if (!email) {
+  const { workspaceId, role = "member" } = req.body ?? {};
+  const { emails } = req?.body;
+  let normalizedEmails: string[] = [];
+  if (Array.isArray(emails)) {
+    // Process each email
+    normalizedEmails = emails.map((email) => normalizeEmail(email));
+  }
+
+  console.log("Normalized Emails:", normalizedEmails);
+
+  if (normalizedEmails.length === 0 || !workspaceId) {
     return res.status(404).json({
       status: "error",
-      code: "EMAIL_MISSING",
-      message: "Email is required",
-    });
-  }
-  const user = await User.findOne({ _id: userId, email });
-  if (!user) {
-    return res.status(400).json({
-      status: "error",
-      code: "AUTH_FAILED",
-      message: "Email id or password is incorrect",
+      code: "MISSING_FIELDS",
+      message: "Emails and workspace ID are required",
     });
   }
 
-  // const verificationToken =
+  //user must have privileges to send invite
+  const workspace = await Workspace.findOne({
+    _id: workspaceId,
+    "members.user": userId,
+  });
+
+  console.log("Workspace found for invite:", workspace);
+
+  if (!workspace) {
+    return res.status(403).json({
+      status: "error",
+      code: "FORBIDDEN",
+      message: "You do not have permission to send invites for this workspace",
+    });
+  }
+
+  const isExistingMember = async (email: string) => {
+    const memberUsers = await Promise.all(
+      workspace.members.map((m) => User.findById(m.user).select("email")),
+    );
+    return memberUsers.some((u) => u?.email === email);
+  };
+
+  // avoid sending invite to existing member
+  for (const normalizedEmail of normalizedEmails) {
+    const existingMember = await isExistingMember(normalizedEmail);
+    console.log("Existing members check:", existingMember);
+
+    if (existingMember) {
+      return res.status(400).json({
+        status: "error",
+        code: "ALREADY_MEMBER",
+        message: "This user is already a member of the workspace",
+      });
+    }
+
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+    const inviteCode = generateInviteCode(8);
+    let invite;
+    try {
+      invite = await Invitation.findOneAndUpdate(
+        {
+          workspace: workspaceId,
+          email: normalizedEmail,
+          status: "pending",
+        },
+        {
+          workspace: workspaceId,
+          inviteCode,
+          invitedBy: userId,
+          role,
+          email: normalizedEmail,
+          expiresAt,
+        },
+        {
+          upsert: true,
+          new: true,
+          runValidators: true,
+          setDefaultsOnInsert: true,
+        },
+      );
+    } catch (error) {
+      console.error("Error creating invitation:", error);
+      return res.status(500).json({
+        status: "error",
+        code: "INVITATION_CREATION_FAILED",
+        message: "Failed to create invitation. Please try again.",
+      });
+    }
+
+    const inviteLink = `${process.env.BACKEND_URL}/api/workspace/join?token=${invite.inviteCode}`;
+    const emailSubject = `You're invited to join the workspace "${workspace.name}"`;
+    const emailBody = `
+      <p>Hello,</p>
+      <p>You have been invited to join the workspace "<strong>${workspace.name}</strong>".</p>
+      <p>Click the link below to accept the invitation:</p>
+      <a href="${inviteLink}">${inviteLink}</a>
+      <p>or use this code: <strong>${invite.inviteCode}</strong></p>
+      <p>This invitation will expire in 24 hours.</p>
+      <p>If you did not expect this invitation, please ignore this email.</p>
+    `;
+    try {
+      await sendEmail(normalizedEmail, emailSubject, emailBody);
+    } catch (error) {
+      console.error("Error sending invitation email:", error);
+      return res.status(500).json({
+        status: "error",
+        code: "EMAIL_SEND_FAILED",
+        message: "Failed to send invitation email. Please try again.",
+      });
+    }
+
+    return res.status(200).json({
+      status: "success",
+      code: "INVITATION_SENT",
+      message: `Invitation sent to ${normalizedEmail}`,
+    });
+  }
 };

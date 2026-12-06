@@ -9,7 +9,7 @@ const Button = ({
   onClick,
 }: ButtonProps) => {
   return (
-    <div className="w-full">
+    <div className="w-fit">
       {buttonStyle === "primary" ? (
         <button
           type={type}

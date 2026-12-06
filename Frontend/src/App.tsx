@@ -18,6 +18,7 @@ import { clearUser, fetchCurrentUser } from "./redux/slice/userSlice";
 import { useEffect } from "react";
 import { AUTH_EXPIRED_EVENT } from "./api/authenticatedFetch";
 import { PrimeReactProvider } from "primereact/api";
+import SendInvite from "./Components/SendInvite";
 
 function ProtectedRoute() {
   const dispatch = useAppDispatch();
@@ -48,6 +49,7 @@ function App() {
           {/* Testing  */}
           <Route path="/wait-for-invite" element={<WaitForInviteModdal />} />
           <Route path="/invite-code" element={<InviteCodeModal />} />
+          <Route path="/invite-modal" element={<SendInvite />} />
 
           <Route path="/invitations-modal" element={<Invitations />} />
           <Route path="/email-verify" element={<VerifyEmailModal />} />

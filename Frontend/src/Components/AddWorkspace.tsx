@@ -1,24 +1,31 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useModalContext } from "../Context/ModalContext";
 import { MultiSelect } from "primereact/multiselect";
 import { useAppSelector } from "../redux/store/hooks";
 import { selectActiveWorkspace } from "../redux/selector";
+import type { User } from "../interface";
+import type { RootState } from "../redux/store/store";
 
 const AddWorkspace = () => {
   const { setIsCreateWorkspaceModalOpen } = useModalContext();
   const activeWorkspace = useAppSelector(selectActiveWorkspace);
+  const allUsers = useAppSelector((s) => s.user.allUsers);
+  const currentUser = useAppSelector((s: RootState) => s.user.currentUser);
 
-  const memberOptions = (activeWorkspace?.members ?? [])
-    .filter((member) => member.role !== "owner")
-    .map((member) => ({
-      id: member.user.id,
-      name: member.user.name,
-      email: member.user.email,
-    }));
-
-  const [selectedMembers, setSelectedMembers] = useState<typeof memberOptions>(
-    [],
+  const memberOptions = useMemo(
+    () =>
+      (allUsers ?? [])
+        .filter((user: User) => user._id !== currentUser?._id)
+        .map((user: User) => ({
+          label: user.name,
+          value: user._id,
+        })),
+    [currentUser, allUsers],
   );
+
+  const [selectedMembers, setSelectedMembers] = useState<
+    Array<{ label: string; value: string }>
+  >([]);
 
   const roles = [
     { value: "admin", label: "Admin" },
@@ -27,6 +34,8 @@ const AddWorkspace = () => {
 
   useEffect(() => {
     console.log(activeWorkspace);
+    console.log(allUsers);
+    console.log("Current user>>>", currentUser);
   }, []);
   return (
     <div className="absolute inset-0 z-50 flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,#020617CC_0%,#0f172aCC_55%,#1e293bCC_100%)]">
@@ -69,7 +78,7 @@ const AddWorkspace = () => {
                 value={selectedMembers}
                 onChange={(e) => setSelectedMembers(e.value)}
                 options={memberOptions}
-                optionLabel="name"
+                optionLabel="label"
                 display="chip"
                 placeholder="Select members"
                 maxSelectedLabels={2}

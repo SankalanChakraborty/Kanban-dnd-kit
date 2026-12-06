@@ -42,3 +42,21 @@ export const getMyWorkspace = async (): Promise<
     throw new Error("Error while fetching user workspace", { cause: error });
   }
 };
+
+export const sendInvite = async (
+  workspaceId: string,
+  emails: string[],
+  role?: string,
+) => {
+  const { headers } = getApiHeaders();
+  try {
+    const response = await authenticatedFetch(`${API_BASE_URL}/send-invite`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ workspaceId, emails, role }),
+    });
+    return response.json();
+  } catch (error) {
+    throw new Error("Error while sending invite", { cause: error });
+  }
+};

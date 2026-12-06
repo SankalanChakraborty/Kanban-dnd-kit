@@ -32,13 +32,8 @@ export const emailVerificationToken = (userID: string) => {
   });
 };
 
-<<<<<<< HEAD
-export const inviteToken = (workspaceId: string) => {
-  return jwt.sign({ workspaceId }, secret("INVITE_TOKEN_SECRET"), {
-=======
-export const verifyInviteToken = (userID: string) => {
-  return jwt.sign({ id: userID }, secret("INVITE_TOKEN_SECRET"), {
->>>>>>> 313e51d66688d6a468682cbc74c2db2569d58fda
+export const verifyInviteToken = (inviteId: string) => {
+  return jwt.sign({ inviteId }, secret("INVITE_TOKEN_SECRET"), {
     algorithm: "HS256",
     expiresIn: "1d",
   });
